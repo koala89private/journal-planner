@@ -6,7 +6,7 @@
 
 ## 지금 위치: 1단계 끝, 2단계(오늘 화면: 아침, 저녁, 일기 자동 저장) 시작 전
 
-다음 할 일: 2단계 계획을 사용자에게 보여 주고 확인받은 뒤 시작한다.
+다음 할 일: 2단계 계획을 사용자에게 보여 주었다(2026-12-19). 확인받은 뒤 시작한다.
 
 ## 1단계에서 끝난 것 (2026-12-19 휴대폰 확인 완료)
 - 로그인 화면과 2027 키워드 확인 화면 (`index.html`, `js/app.js`, `css/app.css`)
@@ -26,6 +26,8 @@
 - 못 한 날에도 꽃은 시들지 않고, 연속 기록이 끊겼다는 경고도 없다.
 - Supabase의 GitHub 연동 기능은 쓰지 않는다. SQL은 SQL Editor에 직접 붙여 넣는다.
 - 배포는 저장소를 Public으로 바꾸고 GitHub Pages로 한다(무료 Pages는 Public 저장소만 지원). 설계서, 시안, 작업 기록, 첫 커밋의 이메일이 공개된다는 점을 알렸다.
+- "Supabase 연결했어"는 프로젝트를 만들었다는 뜻이었다. GitHub 연동은 켜지 않았다(대시보드의 `main`은 기본 표시).
+- 화면 전환 효과를 절제해서 쓴다. 어디에 무엇을 쓸지는 설계서 5장에 적었다.
 - 배포 파일은 main에서 나간다. 작업 가지에서 만든 뒤 사용자 허락을 받아 main에 합친다.
 
 ## 작업 요령
@@ -33,5 +35,3 @@
 - SQL 파일은 `https://github.com/koala89private/journal-planner/raw/main/<경로>` 링크로 주고, SQL Editor는 `https://supabase.com/dashboard/project/hrovhaltryknidvwfdna/sql/new`로 바로 보낸다.
 - 작업 환경 `journal-planner`는 이 Supabase 주소 접속을 허용한다. github.io는 막혀 있어 배포본은 main을 로컬에서 띄워 확인한다.
 
-## 확인할 것
-- 대시보드 프로젝트 이름 아래 `main` 브랜치 표시가 있다. 사용자가 말한 "Supabase 연결"이 GitHub 연동이었는지 아직 답을 못 받았다. 연동이면 끄는 방법을 안내한다.
