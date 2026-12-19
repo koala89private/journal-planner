@@ -1,6 +1,6 @@
--- 개인 저널 플래너 1단계: 데이터 표와 접근 규칙
--- Supabase > SQL Editor에 전체를 붙여 넣고 한 번 실행한다.
--- 중간에 오류가 나면 아무것도 만들어지지 않는다.
+/* 개인 저널 플래너 1단계: 데이터 표와 접근 규칙 */
+/* Supabase > SQL Editor에 전체를 붙여 넣고 한 번 실행한다. */
+/* 중간에 오류가 나면 아무것도 만들어지지 않는다. */
 begin;
 
 create function public.touch_updated_at() returns trigger
@@ -24,7 +24,7 @@ create table public.keywords (
   unique (id, user_id)
 );
 
--- 키워드나 일기를 가리킬 때 user_id도 함께 맞춰서, 남의 기록을 가리킬 수 없게 한다.
+/* 키워드나 일기를 가리킬 때 user_id도 함께 맞춰서, 남의 기록을 가리킬 수 없게 한다. */
 create table public.focus_items (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -97,5 +97,5 @@ end $$;
 
 commit;
 
--- 확인: 결과 칸에 tables = 5가 나오면 성공이다.
+/* 확인: 결과 칸에 tables = 5가 나오면 성공이다. */
 select count(*) as tables from pg_tables where schemaname = 'public';
