@@ -12,8 +12,8 @@
 - 시험 두 개 통과: `tests/run_rls_test.sh`(로컬 PostgreSQL), `tests/login_test.py`(가짜 응답). 실제 Supabase로는 아직 시험하지 않았다.
 
 남은 것 (사용자에게 한 번에 하나씩 안내)
-1. Supabase 새 프로젝트 `journal-planner` 만들기. 안내는 했고, 완료 여부는 사용자에게 확인한다.
-2. `docs/setup_supabase.md`의 2~4번: SQL 실행, 본인 계정 만들기, 신규 가입 막기
+1. ~~Supabase 새 프로젝트 `journal-planner` 만들기~~ 완료(2026-12-19, 사용자 확인)
+2. `docs/setup_supabase.md`의 2~4번 (지금: 2번 SQL 실행 안내함): SQL 실행, 본인 계정 만들기, 신규 가입 막기
 3. 프로젝트 주소와 publishable 키를 `js/config.js`에 넣기. secret 키는 받지 않는다.
 4. 배포 방법 정하기(아래)
 5. 실제 Supabase에서 로그인, 저장, 로그아웃 상태 차단을 확인하고 휴대폰으로 확인받기
