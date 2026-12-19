@@ -270,6 +270,13 @@ async function main() {
   await until(async () => db.journals[0].keyword_id === kw('내가 먼저'), '일기 키워드 저장');
   await page.type('#diary', ' 이어서');
   await until(async () => db.journals[0].body === '시험용 일기 첫 줄 이어서', '이어 쓴 글 저장');
+  step('글 쓰는 동안 아래 바 숨김');
+  await page.focus('#diary');
+  assert.equal(await page.locator('.tabs.typing').count(), 1);
+  await page.locator('.tabs').evaluate((el) => new Promise((r) => setTimeout(r, 300)));
+  assert.ok((await page.locator('.tabs').boundingBox()).y >= 844 - 1, '바가 화면 밖으로 내려감');
+  await page.locator('#diary').blur();
+  assert.equal(await page.locator('.tabs.typing').count(), 0);
   await shot('05-evening');
 
   step('새로고침해도 남아 있음');
@@ -355,7 +362,19 @@ async function main() {
   await page.click('#login button');
   await page.locator('#evening').waitFor();
   await until(async () => (await page.inputValue('#diary')).startsWith('시험용 일기'), 'PC 일기');
+  step('PC: 왼쪽 아이콘 막대, 마우스를 올리면 펼쳐짐');
+  const rail = page.locator('.tabs');
+  assert.equal(Math.round((await rail.boundingBox()).width), 72);
+  assert.equal(Math.round((await rail.boundingBox()).x), 0);
+  await page.waitForTimeout(400);
+  assert.deepEqual(await page.locator('.tab-label').evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity)), ['0', '0', '0'], '접힌 막대에는 이름이 안 보임');
   await shot('07-pc');
+  await rail.hover();
+  await page.waitForTimeout(300);
+  assert.equal(Math.round((await rail.boundingBox()).width), 200);
+  await shot('08-pc-rail-open');
+  await page.locator('.tabs button[data-tab=memoir]').click();
+  await page.locator('#tab-memoir').waitFor();
 
   assert.deepEqual(errors, []);
   await browser.close();

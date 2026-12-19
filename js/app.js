@@ -30,9 +30,24 @@ function start(db) {
         $(`tab-${b.dataset.tab}`).hidden = b.dataset.tab !== name;
       }
       window.scrollTo(0, 0);
+      bar.classList.remove('tucked');
     });
   }
   for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => showTab(b.dataset.tab));
+
+  // 휴대폰에서 아래 바: 글을 쓰는 동안과 아래로 스크롤할 때는 숨기고, 위로 올리거나 끝에 닿으면 다시 보인다.
+  const bar = document.querySelector('.tabs');
+  const isField = (el) => el?.matches?.('input, textarea');
+  document.addEventListener('focusin', (e) => { if (isField(e.target)) bar.classList.add('typing'); });
+  document.addEventListener('focusout', (e) => { if (isField(e.target) && !isField(e.relatedTarget)) bar.classList.remove('typing'); });
+  let lastY = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 8;
+    if (atEnd || y < 80) bar.classList.remove('tucked');
+    else if (Math.abs(y - lastY) > 8) bar.classList.toggle('tucked', y > lastY);
+    if (Math.abs(y - lastY) > 8 || atEnd) lastY = y;
+  }, { passive: true });
 
   let firstSession = true;
   db.auth.onAuthStateChange((_event, session) => {

@@ -30,7 +30,11 @@ button:disabled { opacity: .6; cursor: default; }
 .tab { flex: 1; }
 .tabs { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule); padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); background: #fff; view-transition-name: tabs; }
 .tabs button { height: 48px; border: 0; background: none; color: var(--ink); }
-.tabs button[aria-current=page] { font-weight: 600; text-decoration: underline; text-underline-offset: 8px; text-decoration-thickness: 3px; }
+.tabs button[aria-current=page] .tab-label { font-weight: 600; text-decoration: underline; text-underline-offset: 8px; text-decoration-thickness: 3px; }
+.tab-icon { display: none; flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* 휴대폰: 글을 쓰는 동안과 아래로 스크롤할 때는 아래 바를 숨긴다 */
+.tabs { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+.tabs.tucked, .tabs.typing { transform: translateY(100%); }
 .plain-head { padding: calc(28px + env(safe-area-inset-top)) 24px 8px; max-width: 390px; margin: 0 auto; }
 .plain-head h1 { font-size: 30px; line-height: 1.3; }
 .later .panel { color: var(--soft); }
@@ -138,7 +142,7 @@ html[data-vt=push-right]::view-transition-new(daybody) { animation: .28s cubic-b
 @keyframes vt-in-left { from { transform: translateX(-100%); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet, .sheet::backdrop { transition: none; }
+  .sheet, .sheet::backdrop, .tabs { transition: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
@@ -147,6 +151,17 @@ html[data-vt=push-right]::view-transition-new(daybody) { animation: .28s cubic-b
   #tab-today { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); align-items: start; }
   #tab-today[hidden] { display: none; }
   .day-scene, .day-scene[data-mode=evening] { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+  .day-scene .sky { inset: auto 0 0 0; height: auto; }
   .day-body { max-width: 560px; margin: 0; padding: 40px 48px 48px; }
-  .tabs { max-width: none; }
+  /* PC: 아래 바 대신 왼쪽의 얇은 아이콘 막대. 마우스를 올리거나 키보드로 들어가면 이름이 펼쳐진다 */
+  #shell { padding-left: 72px; }
+  .tabs, .tabs.tucked, .tabs.typing { position: fixed; inset: 0 auto 0 0; z-index: 3; width: 72px; display: flex; flex-direction: column; gap: 6px; padding: calc(20px + env(safe-area-inset-top)) 12px 20px; border-top: 0; border-right: 1px solid var(--rule); transform: none; overflow: hidden; transition: width .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s; }
+  .tabs:hover, .tabs:focus-within { width: 200px; box-shadow: 8px 0 24px rgb(23 59 46 / .12); }
+  .tabs button { display: flex; align-items: center; gap: 14px; width: 100%; height: 48px; padding: 0 12px; border-radius: 12px; text-align: left; white-space: nowrap; }
+  .tabs button:hover { background: var(--pale); }
+  .tabs button[aria-current=page] { background: var(--green); color: #fff; }
+  .tabs button[aria-current=page] .tab-label { text-decoration: none; }
+  .tab-icon { display: block; }
+  .tab-label { opacity: 0; transition: opacity .15s; }
+  .tabs:hover .tab-label, .tabs:focus-within .tab-label { opacity: 1; }
 }
