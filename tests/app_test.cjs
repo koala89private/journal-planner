@@ -135,12 +135,12 @@ async function main() {
   const URL_ = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Seoul', locale: 'ko-KR' });
-  await ctx.route('**/fonts.googleapis.com/**', (r) => r.abort());
+  if (!SHOTS) await ctx.route('**/fonts.googleapis.com/**', (r) => r.abort()); // 캡처할 때만 실제 글꼴을 받는다
   const errors = [];
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.clock.setFixedTime(new Date('2027-01-05T00:30:00Z')); // 서울 오전 9시 30분
-  const shot = (name) => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
+  const shot = async (name) => { if (!SHOTS) return; await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true }); };
   const text = (sel) => page.locator(sel).innerText();
   const until = async (fn, what) => { for (let i = 0; i < 100; i++) { if (await fn()) return; await page.waitForTimeout(100); } throw new Error(`기다려도 안 됨: ${what} / 상태: ${await page.locator('#diary-status').innerText().catch(() => '')} / 일기: ${await page.inputValue('#diary').catch(() => '')} / 요청: ${state.requests.slice(-5).join(', ')} / 서버: ${JSON.stringify(db.journals.map((j) => [j.date, j.body, j.updated_at]))}`); };
   const step = (name) => console.log(`- ${name}`);
@@ -330,7 +330,7 @@ async function main() {
 
   step('하루 마치기');
   await page.click('#finish-day');
-  await until(async () => (await text('#diary-status')).includes('수고했어요'), '하루 마치기 안내');
+  await until(async () => (await text('#diary-status')) === '모두 저장했어요', '하루 마치기 안내');
 
   step('아래 탭');
   await page.click('.tabs button[data-tab=reset]');

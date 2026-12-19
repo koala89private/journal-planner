@@ -105,13 +105,13 @@ export function createToday(db) {
     const events = [...day.events].sort(byTime);
     $('event-list').replaceChildren(...events.map((e) => h('li', {}, h('button', { type: 'button', class: 'event-item', 'aria-label': `${timeText(e.time)} ${e.title}. 눌러서 고치기`, onclick: () => eventSheet(e) },
       h('span', { class: 'time' }, timeText(e.time)), h('span', {}, e.title)))));
-    if (!events.length) $('event-list').append(h('li', { class: 'empty' }, '아직 적은 일정이 없어요.'));
+    if (!events.length) $('event-list').append(h('li', { class: 'empty' }, '일정 없음'));
   }
 
   function renderEvening() {
     const list = $('result-list');
     if (!day.focus.length) {
-      list.replaceChildren(h('p', { class: 'hint' }, '아침에 정한 것이 없어요. ', h('button', { type: 'button', class: 'link', onclick: () => setMode('morning') }, '아침에서 적기')));
+      list.replaceChildren(h('p', { class: 'hint' }, '정한 것이 없어요. ', h('button', { type: 'button', class: 'link', onclick: () => setMode('morning') }, '아침에 적기')));
     } else {
       list.replaceChildren(...day.focus.map((f) => {
         const k = keywordById(f.keyword_id);
@@ -124,7 +124,7 @@ export function createToday(db) {
     const events = [...day.events].sort(byTime);
     $('evening-events').hidden = !events.length;
     $('event-notes').replaceChildren(...events.map((e) => {
-      const input = h('input', { type: 'text', value: e.note ?? '', maxLength: 200, placeholder: '한 줄 메모 (적지 않아도 돼요)', 'aria-label': `${e.title} 메모` });
+      const input = h('input', { type: 'text', value: e.note ?? '', maxLength: 200, placeholder: '메모', 'aria-label': `${e.title} 메모` });
       input.addEventListener('change', () => saveNote(e, input));
       return h('li', {}, h('div', { class: 'event-line' }, h('span', { class: 'time' }, timeText(e.time)), h('span', {}, e.title)), input);
     }));
@@ -309,7 +309,7 @@ export function createToday(db) {
     const title = h('input', { id: 'event-title', type: 'text', required: true, maxLength: 300, value: item?.title ?? '', autocomplete: 'off' });
     const fields = [
       h('label', { for: 'event-title' }, '일정'), title,
-      h('label', { for: 'event-time' }, '시간 (비워 두면 종일)'), time,
+      h('label', { for: 'event-time' }, '시간 · 비우면 종일'), time,
     ];
     showSheet(item ? '일정 고치기' : '일정 적기', fields, async () => {
       const value = title.value.trim();
@@ -346,7 +346,7 @@ export function createToday(db) {
     $('finish-day').disabled = true;
     const ok = await journal.flush();
     $('finish-day').disabled = false;
-    if (ok) $('diary-status').textContent = '오늘 기록을 모두 저장했어요. 수고했어요.';
+    if (ok) $('diary-status').textContent = '모두 저장했어요';
   });
 
   return {

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#CFE6EC">
 <title>나의 저널</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -101,13 +101,13 @@
 <section class="block">
 <h2>집중할 것</h2>
 <ul id="focus-list" class="focus-list"></ul>
-<button id="focus-add" type="button" class="add">+ 집중할 것 적기</button>
-<p class="hint">누르면 고칠 수 있어요. 하루 세 개까지만 정해요.</p>
+<button id="focus-add" type="button" class="add">+ 적기</button>
+<p class="hint">하루 세 개까지</p>
 </section>
 <section class="block">
 <h2>주요 일정</h2>
 <ul id="event-list" class="event-list"></ul>
-<button id="event-add" type="button" class="add">+ 일정 적기</button>
+<button id="event-add" type="button" class="add">+ 적기</button>
 </section>
 </div>
 
@@ -122,9 +122,8 @@
 </section>
 <section class="block">
 <h2><label for="diary">오늘의 일기</label></h2>
-<p class="hint">나중에 다시 읽고 싶은 장면 하나를 적어 보세요.</p>
 <div id="conflict" class="conflict" hidden>
-<p><strong>다른 기기에서 쓴 일기와 내용이 달라요.</strong> 아무것도 지우지 않았어요. 어떻게 할지 골라 주세요.</p>
+<p>다른 기기에서 쓴 글과 달라요. 어느 쪽을 남길까요?</p>
 <p class="conflict-label">다른 기기에서 쓴 글</p>
 <p id="conflict-text" class="conflict-text"></p>
 <div class="conflict-actions">
@@ -133,10 +132,10 @@
 <button id="conflict-theirs" type="button" class="secondary">다른 기기 글로</button>
 </div>
 </div>
-<textarea id="diary" class="diary" rows="6"></textarea>
+<textarea id="diary" class="diary" rows="6" placeholder="다시 읽고 싶은 장면 하나"></textarea>
 <p id="diary-status" class="diary-status" role="status"></p>
 <div class="diary-keyword">
-<span class="hint">이 일기의 키워드 (고르지 않아도 돼요)</span>
+<span class="hint">키워드</span>
 <div id="diary-keywords" class="chips" role="group" aria-label="일기 키워드"></div>
 </div>
 </section>
