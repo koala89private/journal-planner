@@ -146,4 +146,4 @@
 
 ## 9. 클로드 코드에 처음 보낼 말
 
-> CLAUDE.md와 docs/planner_spec.md를 읽고 개인 저널 플래너를 만들어줘. 화면은 docs/screens.png와 docs/mockup을 참고해줘. 먼저 1단계 계획만 보여주고, 내가 확인하면 시작해줘.
+> docs/progress.md를 읽고 1단계를 이어서 진행해줘. 내가 직접 해야 하는 건 한 번에 하나씩 알려줘.

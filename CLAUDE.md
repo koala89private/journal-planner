@@ -1,6 +1,6 @@
 # 개인 저널 플래너
 
-기준 문서는 `docs/planner_spec.md`다. 화면은 `docs/screens.png`와 `docs/mockup/`을 따른다.
+새 대화에서는 `docs/progress.md`를 먼저 읽는다. 기준 문서는 `docs/planner_spec.md`다. 화면은 `docs/screens.png`와 `docs/mockup/`을 따른다.
 `docs/mockup/*.dc.html`은 디자인 참고용이다. 전용 런타임(`support.js`)이 없으면 그대로 실행되지 않으므로 앱 코드로 복사하지 않고 모양, 색, 문구, 꽃 그림만 옮긴다. 안에 든 일기와 일정은 예시이므로 실제 데이터로 넣지 않는다.
 
 ## 일하는 방식

@@ -2,6 +2,7 @@
 
 아침에 정하고, 저녁에 돌아보고, 일요일에 정리하는 개인 저널입니다.
 
+- 진행 상황: [docs/progress.md](docs/progress.md)
 - 설계서: [docs/planner_spec.md](docs/planner_spec.md)
 - Supabase 설정: [docs/setup_supabase.md](docs/setup_supabase.md)
 - 데이터 표: [supabase/001_schema.sql](supabase/001_schema.sql)
