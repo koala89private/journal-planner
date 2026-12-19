@@ -16,7 +16,7 @@
 2. `docs/setup_supabase.md`의 2~4번 (완료, 2026-12-19. SQL은 휴대폰에서 두 번째 실행에 Success): SQL 실행, 본인 계정 만들기, 신규 가입 막기
 3. 프로젝트 주소와 publishable 키를 `js/config.js`에 넣기. (완료, 2026-12-19) secret 키는 받지 않는다.
 4. 배포 방법 정하기(아래)
-5. (2026-12-19 시험: 가입 막힘 확인. 그런데 표 5개가 모두 PGRST205 "표를 찾을 수 없음"으로 나온다. 사용자가 pg_tables로 확인하니 public 표 0개, 즉 SQL이 실행되지 않았다. 다시 실행해 Success. 그래도 로그아웃 상태 요청이 PGRST205로 나와 스키마 캐시 새로고침(`notify pgrst, 'reload schema';`)도 Success였지만 여전히 PGRST205(없는 표 이름과 같은 응답). 표 개수, 권한, API 설정을 한 번에 보는 진단 SQL을 안내함. 작업 환경 `journal-planner`를 만들어 이 Supabase 주소 접속을 허용했다.) 실제 Supabase에서 로그인, 저장, 로그아웃 상태 차단을 확인하고 휴대폰으로 확인받기
+5. (2026-12-19 시험: 가입 막힘 확인. 그런데 표 5개가 모두 PGRST205 "표를 찾을 수 없음"으로 나온다. 사용자가 pg_tables로 확인하니 public 표 0개, 즉 SQL이 실행되지 않았다. 다시 실행해 Success. 그래도 로그아웃 상태 요청이 PGRST205로 나와 스키마 캐시 새로고침(`notify pgrst, 'reload schema';`)도 Success였지만 여전히 PGRST205(없는 표 이름과 같은 응답). 진단 SQL 결과 public 표 0개, 권한 없음: 두 번째 실행도 실제로는 표를 만들지 못했다(휴대폰에서 일부만 선택된 채 실행된 것으로 추정). `001_schema.sql` 끝에 표 개수 확인 줄을 붙이고 다시 실행을 안내함. 대시보드에 `main` 브랜치 표시가 있어 Supabase GitHub 연동 여부도 확인 필요. 작업 환경 `journal-planner`를 만들어 이 Supabase 주소 접속을 허용했다.) 실제 Supabase에서 로그인, 저장, 로그아웃 상태 차단을 확인하고 휴대폰으로 확인받기
 
 ## 정한 것
 - 로그인은 이메일과 비밀번호. 앱에 가입 화면은 없다.

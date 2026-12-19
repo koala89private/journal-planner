@@ -96,3 +96,6 @@ begin
 end $$;
 
 commit;
+
+-- 확인: 결과 칸에 tables = 5가 나오면 성공이다.
+select count(*) as tables from pg_tables where schemaname = 'public';
