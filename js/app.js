@@ -1,67 +1,58 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
+import { swap } from './motion.js';
+import { createToday } from './today.js';
 
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['loading', 'setup', 'login', 'home'];
-const show = (name) => SCREENS.forEach((id) => { $(id).hidden = id !== name; });
+const GATE = ['loading', 'setup', 'login'];
 
-// 2027년 첫 키워드. 처음 로그인할 때 한 번만 저장하고, 이후에는 저장된 값을 읽는다.
-const FIRST_KEYWORDS = [
-  { year: 2027, name: '기여', flower: 'yellow', sort_order: 0 },
-  { year: 2027, name: '결론부터', flower: 'tulip', sort_order: 1 },
-  { year: 2027, name: '내가 먼저', flower: 'white', sort_order: 2 },
-];
+// name: 'loading' | 'setup' | 'login' | 'shell'
+function show(name, kind) {
+  return swap(kind, () => {
+    $('gate').hidden = name === 'shell';
+    $('shell').hidden = name !== 'shell';
+    GATE.forEach((id) => { $(id).hidden = id !== name; });
+  });
+}
 
 if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) show('setup');
 else start(window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY));
 
 function start(db) {
   let userId = null;
+  const today = createToday(db);
 
-  async function readKeywords() {
-    const { data, error } = await db.from('keywords').select('name, flower').eq('year', 2027).order('sort_order');
-    if (error) throw error;
-    return data;
-  }
-
-  async function loadHome() {
-    const forUser = userId;
-    $('home-status').textContent = '키워드를 불러오는 중이에요.';
-    $('keywords').replaceChildren();
-    $('retry').hidden = true;
-    try {
-      let rows = await readKeywords();
-      if (!rows.length) {
-        const { error } = await db.from('keywords').upsert(FIRST_KEYWORDS, { onConflict: 'user_id,year,name', ignoreDuplicates: true });
-        if (error) throw error;
-        rows = await readKeywords();
+  function showTab(name, kind = 'fade') {
+    const tabs = document.querySelectorAll('.tabs button');
+    if ([...tabs].find((b) => b.dataset.tab === name)?.getAttribute('aria-current') === 'page') return;
+    swap(kind, () => {
+      for (const b of tabs) {
+        if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+        $(`tab-${b.dataset.tab}`).hidden = b.dataset.tab !== name;
       }
-      if (forUser !== userId) return;
-      $('keywords').replaceChildren(...rows.map((k) => {
-        const li = document.createElement('li');
-        li.textContent = k.name;
-        li.dataset.flower = k.flower;
-        return li;
-      }));
-      $('home-status').textContent = '저장과 불러오기가 잘 돼요. 2027년 키워드예요.';
-    } catch {
-      if (forUser !== userId) return;
-      $('home-status').textContent = '키워드를 불러오지 못했어요. 인터넷 연결과 데이터 표 설정을 확인해 주세요.';
-      $('retry').hidden = false;
-    }
+      window.scrollTo(0, 0);
+    });
   }
+  for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => showTab(b.dataset.tab));
 
+  let firstSession = true;
   db.auth.onAuthStateChange((_event, session) => {
     const next = session?.user.id ?? null;
+    const wasFirst = firstSession;
+    firstSession = false;
     if (next && next === userId) return;
     userId = next;
     if (!next) {
-      $('keywords').replaceChildren();
-      show('login');
+      today.close();
+      show('login', wasFirst ? null : 'fade');
       return;
     }
-    show('home');
     // 로그인 처리가 끝난 뒤에 불러온다. 이 콜백 안에서 바로 요청하면 멈출 수 있다.
-    setTimeout(loadHome, 0);
+    setTimeout(() => {
+      if (userId !== next) return;
+      showTab('today', null);
+      show('shell', wasFirst ? null : 'fade');
+      today.open(next);
+    }, 0);
   });
 
   $('login').addEventListener('submit', async (e) => {
@@ -77,11 +68,11 @@ function start(db) {
       : '로그인하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주세요.';
   });
 
-  $('retry').addEventListener('click', loadHome);
   $('logout').addEventListener('click', async () => {
     $('logout').disabled = true;
+    await today.flush();
     const { error } = await db.auth.signOut({ scope: 'local' });
     $('logout').disabled = false;
-    if (error) $('home-status').textContent = '로그아웃하지 못했어요. 다시 눌러 주세요.';
+    if (error) $('day-status').textContent = '로그아웃하지 못했어요. 다시 눌러 주세요.';
   });
 }

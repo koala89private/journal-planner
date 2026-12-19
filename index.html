@@ -14,6 +14,9 @@
 </head>
 <body>
 <main class="app">
+
+<!-- 로그인 전 화면 -->
+<div id="gate">
 <header class="scene">
 <svg aria-hidden="true" viewBox="0 0 390 260" preserveAspectRatio="xMidYMax slice">
 <circle cx="318" cy="72" r="32" fill="#FFD777"/>
@@ -42,14 +45,139 @@
 <p id="login-error" class="error" role="alert"></p>
 <button type="submit" class="primary">로그인</button>
 </form>
+</div>
 
-<section id="home" class="panel" hidden>
-<h2>로그인됐어요</h2>
-<p id="home-status" role="status"></p>
-<ul id="keywords"></ul>
-<button id="retry" type="button" class="primary" hidden>다시 시도</button>
-<button id="logout" type="button" class="secondary">로그아웃</button>
+<!-- 로그인 후 화면 -->
+<div id="shell" hidden>
+
+<div id="tab-today" class="tab">
+<header id="day-scene" class="day-scene" data-mode="morning">
+<svg class="sky morning" aria-hidden="true" viewBox="0 0 390 290" preserveAspectRatio="xMidYMax slice">
+<defs>
+<g id="m1"><path d="M0 0V-58" stroke="#17382B" stroke-width="3"/><path d="M0 -18q14 -2 18 -14q-14 0 -18 14z" fill="#17382B"/><g fill="#F2B33D"><circle cx="0" cy="-74" r="8"/><circle cx="12" cy="-67" r="8"/><circle cx="12" cy="-53" r="8"/><circle cx="0" cy="-46" r="8"/><circle cx="-12" cy="-53" r="8"/><circle cx="-12" cy="-67" r="8"/></g><circle cx="0" cy="-60" r="8" fill="#7A4A12"/></g>
+<g id="m2"><path d="M0 0V-62" stroke="#17382B" stroke-width="3"/><path d="M0 -8q-16 -8 -14 -30q14 10 14 30z" fill="#17382B"/><path d="M-13 -84l7 8l6 -12l6 12l7 -8v16a13 13 0 0 1 -26 0z" fill="#7B3B63"/></g>
+<g id="m3"><path d="M0 0V-34" stroke="#17382B" stroke-width="3"/><g fill="#FFFFFF"><ellipse cx="0" cy="-49" rx="5" ry="9"/><ellipse cx="0" cy="-29" rx="5" ry="9"/><ellipse cx="10" cy="-39" rx="9" ry="5"/><ellipse cx="-10" cy="-39" rx="9" ry="5"/></g><circle cx="0" cy="-39" r="5" fill="#F2B33D"/></g>
+</defs>
+<circle cx="318" cy="92" r="34" fill="#FFD777"/>
+<path d="M-400 190H0q90 -50 200 -18t190 -24H790V290H-400z" fill="#8DBB97"/>
+<path d="M-400 232H0q120 -34 230 -10t160 -16H790V290H-400z" fill="#3F7F5F"/>
+<use href="#m1" x="72" y="262"/><use href="#m3" x="122" y="270"/><use href="#m2" x="172" y="266"/>
+</svg>
+<svg class="sky evening" aria-hidden="true" viewBox="0 0 390 230" preserveAspectRatio="xMidYMax slice">
+<defs>
+<g id="e1"><path d="M0 0V-58" stroke="#0E2219" stroke-width="3"/><g fill="#F2B33D"><circle cx="0" cy="-74" r="8"/><circle cx="12" cy="-67" r="8"/><circle cx="12" cy="-53" r="8"/><circle cx="0" cy="-46" r="8"/><circle cx="-12" cy="-53" r="8"/><circle cx="-12" cy="-67" r="8"/></g><circle cx="0" cy="-60" r="8" fill="#7A4A12"/></g>
+<g id="e2"><path d="M0 0V-62" stroke="#0E2219" stroke-width="3"/><path d="M-13 -84l7 8l6 -12l6 12l7 -8v16a13 13 0 0 1 -26 0z" fill="#C583AB"/></g>
+<g id="e3"><path d="M0 0V-34" stroke="#0E2219" stroke-width="3"/><g fill="#FFFFFF"><ellipse cx="0" cy="-49" rx="5" ry="9"/><ellipse cx="0" cy="-29" rx="5" ry="9"/><ellipse cx="10" cy="-39" rx="9" ry="5"/><ellipse cx="-10" cy="-39" rx="9" ry="5"/></g><circle cx="0" cy="-39" r="5" fill="#F2B33D"/></g>
+<g id="e0"><path d="M0 0v-20m0 8q10 0 12 -11m-12 11q-10 0 -12 -11" stroke="#A9D3B4" stroke-width="3" fill="none"/></g>
+</defs>
+<path d="M330 44a24 24 0 1 0 22 34a20 20 0 0 1 -22 -34z" fill="#FFE7A8"/>
+<g fill="#FFFFFF"><circle cx="262" cy="36" r="2"/><circle cx="288" cy="104" r="1.5"/><circle cx="226" cy="118" r="1.5"/><circle cx="368" cy="122" r="2"/></g>
+<path d="M-400 150H0q120 -30 220 -8t170 -18H790V230H-400z" fill="#8A4F74"/>
+<path d="M-400 176H0q120 -30 230 -8t160 -16H790V230H-400z" fill="#234E3C"/>
+<use href="#e1" x="72" y="208"/><use href="#e3" x="122" y="216"/><use href="#e2" x="172" y="212"/>
+<g id="day-plants"></g>
+</svg>
+<div class="scene-text">
+<div class="date-row">
+<button id="prev-day" type="button" class="day-arrow" aria-label="이전 날">‹</button>
+<span id="day-label" aria-live="polite"></span>
+<button id="next-day" type="button" class="day-arrow" aria-label="다음 날">›</button>
+<button id="to-today" type="button" class="to-today" hidden>오늘로</button>
+</div>
+<h1 id="day-title">오늘은 무엇에<br>마음을 쓸까요</h1>
+</div>
+</header>
+
+<div class="day-body">
+<div class="mode-switch" role="group" aria-label="아침과 저녁">
+<button id="mode-morning" type="button" aria-pressed="true">아침</button>
+<button id="mode-evening" type="button" aria-pressed="false">저녁</button>
+</div>
+
+<p id="day-status" class="day-status" role="status"></p>
+<button id="day-retry" type="button" class="secondary" hidden>다시 불러오기</button>
+
+<div id="morning" class="mode-pane">
+<section class="block">
+<h2>집중할 것</h2>
+<ul id="focus-list" class="focus-list"></ul>
+<button id="focus-add" type="button" class="add">+ 집중할 것 적기</button>
+<p class="hint">누르면 고칠 수 있어요. 하루 세 개까지만 정해요.</p>
 </section>
+<section class="block">
+<h2>주요 일정</h2>
+<ul id="event-list" class="event-list"></ul>
+<button id="event-add" type="button" class="add">+ 일정 적기</button>
+</section>
+</div>
+
+<div id="evening" class="mode-pane" hidden>
+<section class="block">
+<h2>아침에 정한 것</h2>
+<div id="result-list" class="result-list"></div>
+</section>
+<section id="evening-events" class="block">
+<h2>지나간 일정</h2>
+<ul id="event-notes" class="event-notes"></ul>
+</section>
+<section class="block">
+<h2><label for="diary">오늘의 일기</label></h2>
+<p class="hint">나중에 다시 읽고 싶은 장면 하나를 적어 보세요.</p>
+<div id="conflict" class="conflict" hidden>
+<p><strong>다른 기기에서 쓴 일기와 내용이 달라요.</strong> 아무것도 지우지 않았어요. 어떻게 할지 골라 주세요.</p>
+<p class="conflict-label">다른 기기에서 쓴 글</p>
+<p id="conflict-text" class="conflict-text"></p>
+<div class="conflict-actions">
+<button id="conflict-merge" type="button" class="primary">둘 다 이어 붙이기</button>
+<button id="conflict-mine" type="button" class="secondary">이 기기 글로</button>
+<button id="conflict-theirs" type="button" class="secondary">다른 기기 글로</button>
+</div>
+</div>
+<textarea id="diary" class="diary" rows="6"></textarea>
+<p id="diary-status" class="diary-status" role="status"></p>
+<div class="diary-keyword">
+<span class="hint">이 일기의 키워드 (고르지 않아도 돼요)</span>
+<div id="diary-keywords" class="chips" role="group" aria-label="일기 키워드"></div>
+</div>
+</section>
+<button id="finish-day" type="button" class="evening-primary">하루 마치기</button>
+</div>
+
+<button id="logout" type="button" class="text-button">로그아웃</button>
+</div>
+</div>
+
+<div id="tab-reset" class="tab later" hidden>
+<header class="plain-head"><h1>주간 리셋</h1></header>
+<p class="panel">이번 주에 핀 꽃과 남기고 싶은 문장을 고르는 화면이에요. 4단계에서 만들어요.</p>
+</div>
+
+<div id="tab-memoir" class="tab later" hidden>
+<header class="plain-head"><h1>회고록</h1></header>
+<p class="panel">일기와 남긴 문장을 월별로 모아 보는 화면이에요. 5단계에서 만들어요.</p>
+</div>
+
+<nav class="tabs" aria-label="주요 화면">
+<button type="button" data-tab="today" aria-current="page">오늘</button>
+<button type="button" data-tab="reset">주간 리셋</button>
+<button type="button" data-tab="memoir">회고록</button>
+</nav>
+</div>
+
+<dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
+<form id="sheet-form" method="dialog">
+<div class="sheet-grip" aria-hidden="true"></div>
+<h2 id="sheet-title"></h2>
+<div id="sheet-fields"></div>
+<p id="sheet-error" class="error" role="alert"></p>
+<div class="sheet-actions">
+<button id="sheet-save" type="submit" class="primary">저장</button>
+<button id="sheet-delete" type="button" class="danger">지우기</button>
+<button id="sheet-close" type="button" class="secondary">닫기</button>
+</div>
+</form>
+</dialog>
+
 </main>
 <script src="vendor/supabase-2.120.1.js"></script>
 <script type="module" src="js/app.js"></script>
