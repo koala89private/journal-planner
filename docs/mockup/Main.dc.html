@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아침 - 오늘 정하기</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+body{margin:0;word-break:keep-all}
+a{color:#1F4A3A}a:hover{color:#0F2C21}
+</style>
+</helmet>
+<div style="width: 390px; height: 960px; box-sizing: border-box; background: #F7FAF6; color: #173B2E; font-family: 'IBM Plex Sans KR', sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; overflow: hidden">
+
+<div style="position: relative; height: 290px; flex: none; background: #CFE6EC; overflow: hidden">
+<svg aria-hidden="true" width="390" height="290" viewBox="0 0 390 290" style="position: absolute; inset: 0">
+<defs>
+<g id="m1"><path d="M0 0V-58" stroke="#17382B" stroke-width="3"></path><path d="M0 -18q14 -2 18 -14q-14 0 -18 14z" fill="#17382B"></path><g fill="#F2B33D"><circle cx="0" cy="-74" r="8"></circle><circle cx="12" cy="-67" r="8"></circle><circle cx="12" cy="-53" r="8"></circle><circle cx="0" cy="-46" r="8"></circle><circle cx="-12" cy="-53" r="8"></circle><circle cx="-12" cy="-67" r="8"></circle></g><circle cx="0" cy="-60" r="8" fill="#7A4A12"></circle></g>
+<g id="m2"><path d="M0 0V-62" stroke="#17382B" stroke-width="3"></path><path d="M0 -8q-16 -8 -14 -30q14 10 14 30z" fill="#17382B"></path><path d="M-13 -84l7 8l6 -12l6 12l7 -8v16a13 13 0 0 1 -26 0z" fill="#7B3B63"></path></g>
+<g id="m3"><path d="M0 0V-34" stroke="#17382B" stroke-width="3"></path><g fill="#FFFFFF"><ellipse cx="0" cy="-49" rx="5" ry="9"></ellipse><ellipse cx="0" cy="-29" rx="5" ry="9"></ellipse><ellipse cx="10" cy="-39" rx="9" ry="5"></ellipse><ellipse cx="-10" cy="-39" rx="9" ry="5"></ellipse></g><circle cx="0" cy="-39" r="5" fill="#F2B33D"></circle></g>
+</defs>
+<circle cx="318" cy="92" r="34" fill="#FFD777"></circle>
+<path d="M0 190q90 -50 200 -18t190 -24v142H0z" fill="#8DBB97"></path>
+<path d="M0 232q120 -34 230 -10t160 -16v84H0z" fill="#3F7F5F"></path>
+<use href="#m1" x="72" y="262"></use><use href="#m3" x="122" y="270"></use><use href="#m2" x="172" y="266"></use>
+</svg>
+<div style="position: relative; padding: 28px 24px 0">
+<div style="font-size: 15px; font-weight: 500">1월 5일 화요일</div>
+<h1 style="margin: 4px 0 0; font-family: Hahmlet, serif; font-weight: 600; font-size: 30px; line-height: 1.3">오늘은 무엇에<br>마음을 쓸까요</h1>
+</div>
+</div>
+
+<div style="padding: 20px 24px 0; display: flex; flex-direction: column; gap: 26px; flex: 1">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #E1ECE2; border-radius: 24px; padding: 4px">
+<a href="Main.dc.html" aria-current="page" style="display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 22px; background: #1F4A3A; color: #FFFFFF; font-weight: 600; text-decoration: none">아침</a>
+<a href="Evening.dc.html" style="display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 22px; color: #1F4A3A; font-weight: 500; text-decoration: none">저녁</a>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0 0 4px; font-family: Hahmlet, serif; font-weight: 600; font-size: 20px">집중할 것</h2>
+<sc-for list="{{ items }}" as="it" hint-placeholder-count="3">
+<button onClick="{{ it.next }}" aria-label="{{ it.aria }}" style="display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 6px 0; border: 0; border-bottom: 1px solid #CBDACD; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer">
+<span style="flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #1F4A3A; background: {{ it.color }}"></span>
+<span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 500">{{ it.text }}</span><span style="font-size: 14px; color: #4A6658">{{ it.key }}</span></span>
+</button>
+</sc-for>
+<div style="font-size: 14px; color: #4A6658; padding-top: 6px">누르면 키워드가 바뀌어요. 하루 세 개까지만 정해요.</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: Hahmlet, serif; font-weight: 600; font-size: 20px">주요 일정</h2>
+<div style="display: grid; grid-template-columns: 64px 1fr; row-gap: 8px">
+<span style="font-weight: 600">10:30</span><span>팀 회의</span>
+<span style="font-weight: 600">15:00</span><span>치과</span>
+<span style="font-weight: 600">19:00</span><span>가족 저녁 식사</span>
+</div>
+</section>
+</div>
+
+<nav aria-label="주요 화면" style="flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #CBDACD; padding: 8px 12px 12px; background: #FFFFFF">
+<a href="Main.dc.html" aria-current="page" style="display: flex; align-items: center; justify-content: center; height: 48px; font-weight: 600; text-decoration: underline; text-underline-offset: 8px; text-decoration-thickness: 3px">오늘</a>
+<a href="Reset.dc.html" style="display: flex; align-items: center; justify-content: center; height: 48px; text-decoration: none">주간 리셋</a>
+<a href="Memoir.dc.html" style="display: flex; align-items: center; justify-content: center; height: 48px; text-decoration: none">회고록</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":960}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { keys: [1, 0, 2] }; }
+renderVals() {
+const K = [['기여', '#F2B33D'], ['결론부터', '#7B3B63'], ['내가 먼저', '#FFFFFF']];
+const T = ['회의에서 결론 한 줄 먼저 말하기', '후배 질문에 시간 내어 답하기', '저녁 설거지 내가 먼저 하기'];
+return { items: T.map((text, i) => {
+const k = K[this.state.keys[i]];
+return { text, key: k[0], color: k[1], aria: text + ', 키워드 ' + k[0] + '. 누르면 바뀜', next: () => this.setState((s) => ({ keys: s.keys.map((v, j) => j === i ? (v + 1) % 3 : v) })) };
+}) };
+}
+}
+</script>
+</body>
+</html>
