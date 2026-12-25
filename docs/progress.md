@@ -14,8 +14,8 @@
 - 설정 안내: `docs/google_calendar_setup.md`
 - 시험 통과: `node tests/app_test.cjs`, `node tests/calendar_test.mjs`, `node tests/apps_script_test.cjs`, `tests/run_rls_test.sh`
 남은 것
-- 사용자: SQL 실행 → Apps Script 붙여 넣기와 setup 실행(권한이 "캘린더 보기" 하나인지 확인) → 배포 → 플래너에 연결 (안내서 순서, 한 단계씩)
-- main 반영은 사용자 허락 뒤. SQL을 먼저 실행해야 새 화면이 일정 칸(location)을 읽을 수 있다.
+- 사용자: Apps Script 붙여 넣기와 setup 실행(권한이 "캘린더 보기" 하나인지 확인) → 배포 → 플래너에 연결 (안내서 순서, 한 단계씩)
+- (끝남) SQL 실행(ok = true), main 반영(2026-12-25, 사용자 허락)
 - 휴대폰 확인
 
 ## 2단계에서 끝난 것 (2026-12-19 main 반영, 휴대폰 확인 완료)
