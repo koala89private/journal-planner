@@ -2,6 +2,7 @@
 import { todayStr, seoulHour, addDays, dayLabel } from './dates.js';
 import { swap, openSheet, closeSheet } from './motion.js';
 import { createJournal } from './journal.js';
+import { buildFeedUrl, fetchGoogleDay, planSync, CalendarError } from './calendar.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_FOCUS = 3;
@@ -32,6 +33,9 @@ function h(tag, props = {}, ...children) {
 }
 
 const timeText = (t) => (t ? t.slice(0, 5) : '종일');
+const EVENT_COLUMNS = 'id, time, title, note, source, location, google_event_id';
+const SYNC_GAP = 60 * 1000; // 플래너로 돌아올 때는 1분에 한 번까지만 가져온다
+const clock = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' });
 const byTime = (a, b) => (a.time ?? '').localeCompare(b.time ?? '') || a.title.localeCompare(b.title);
 
 export function createToday(db) {
@@ -41,6 +45,8 @@ export function createToday(db) {
   let mode = 'morning';
   let day = { focus: [], events: [] };
   let loadToken = 0;
+  let feedUrl = null; // 구글 캘린더 주소(열쇠 포함). 화면에 보이지 않게 한다.
+  let cal = { busy: false, lastAt: 0, problem: null }; // problem: null | 'key' | 'bad' | 'network'
 
   const journal = createJournal({
     db,
@@ -103,8 +109,11 @@ export function createToday(db) {
     }));
     $('focus-add').hidden = day.focus.length >= MAX_FOCUS;
     const events = [...day.events].sort(byTime);
-    $('event-list').replaceChildren(...events.map((e) => h('li', {}, h('button', { type: 'button', class: 'event-item', 'aria-label': `${timeText(e.time)} ${e.title}. 눌러서 고치기`, onclick: () => eventSheet(e) },
-      h('span', { class: 'time' }, timeText(e.time)), h('span', {}, e.title)))));
+    $('event-list').replaceChildren(...events.map((e) => {
+      const google = e.source === 'google';
+      return h('li', {}, h('button', { type: 'button', class: 'event-item', 'aria-label': `${timeText(e.time)} ${e.title}${e.location ? `, ${e.location}` : ''}${google ? ', 구글 일정' : '. 눌러서 고치기'}`, onclick: () => (google ? googleSheet(e) : eventSheet(e)) },
+        h('span', { class: 'time' }, timeText(e.time)), eventMain(e), google && h('span', { class: 'gmark', 'aria-hidden': 'true' }, '구글')));
+    }));
     if (!events.length) $('event-list').append(h('li', { class: 'empty' }, '일정 없음'));
   }
 
@@ -126,9 +135,13 @@ export function createToday(db) {
     $('event-notes').replaceChildren(...events.map((e) => {
       const input = h('input', { type: 'text', value: e.note ?? '', maxLength: 200, placeholder: '메모', 'aria-label': `${e.title} 메모` });
       input.addEventListener('change', () => saveNote(e, input));
-      return h('li', {}, h('div', { class: 'event-line' }, h('span', { class: 'time' }, timeText(e.time)), h('span', {}, e.title)), input);
+      return h('li', {}, h('div', { class: 'event-line' }, h('span', { class: 'time' }, timeText(e.time)), eventMain(e), e.source === 'google' && h('span', { class: 'gmark', 'aria-hidden': 'true' }, '구글')), input);
     }));
     renderDiaryKeywords();
+  }
+
+  function eventMain(e) {
+    return h('span', { class: 'event-main' }, h('span', {}, e.title), e.location && h('span', { class: 'sub' }, e.location));
   }
 
   function renderDiaryKeywords(selected) {
@@ -140,6 +153,7 @@ export function createToday(db) {
   }
 
   function renderAll() {
+    renderCalendar();
     renderScene();
     renderMorning();
     renderEvening();
@@ -163,7 +177,7 @@ export function createToday(db) {
   async function fetchDay(d) {
     const [f, e, j] = await Promise.all([
       db.from('focus_items').select('id, text, keyword_id, result, sort_order').eq('date', d).order('sort_order'),
-      db.from('events').select('id, time, title, note, source').eq('date', d).order('time', { nullsFirst: true }),
+      db.from('events').select(EVENT_COLUMNS).eq('date', d).order('time', { nullsFirst: true }),
       db.from('journals').select('id, body, keyword_id, updated_at').eq('date', d).maybeSingle(),
     ]);
     for (const r of [f, e, j]) if (r.error) throw r.error;
@@ -187,6 +201,7 @@ export function createToday(db) {
         journal.open(userId, d, data.journal);
         renderAll();
       });
+      syncGoogle();
     } catch {
       if (token !== loadToken || forUser !== userId) return;
       status('기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', true);
@@ -232,11 +247,14 @@ export function createToday(db) {
   let sheetSubmit = null;
   let sheetDelete = null;
 
-  function showSheet(title, fields, onSubmit, onDelete) {
+  function showSheet(title, fields, onSubmit, onDelete, { saveLabel = '저장', deleteLabel = '지우기' } = {}) {
     $('sheet-title').textContent = title;
     $('sheet-fields').replaceChildren(...fields);
     $('sheet-error').textContent = '';
+    $('sheet-save').hidden = !onSubmit;
+    $('sheet-save').textContent = saveLabel;
     $('sheet-delete').hidden = !onDelete;
+    $('sheet-delete').textContent = deleteLabel;
     sheetSubmit = onSubmit;
     sheetDelete = onDelete;
     setSheetBusy(false);
@@ -253,9 +271,9 @@ export function createToday(db) {
     if (!action) return;
     setSheetBusy(true);
     $('sheet-error').textContent = '';
-    const ok = await action().catch(() => false);
+    const result = await action().catch(() => false); // true면 성공, 글자면 그 안내를 보여 준다
     setSheetBusy(false);
-    if (ok) { closeSheet(sheet); renderAll(); } else $('sheet-error').textContent = failText;
+    if (result === true) { closeSheet(sheet); renderAll(); } else $('sheet-error').textContent = typeof result === 'string' ? result : failText;
   }
 
   $('sheet-form').addEventListener('submit', (e) => { e.preventDefault(); runSheet(sheetSubmit); });
@@ -320,7 +338,7 @@ export function createToday(db) {
         if (error) return false;
         Object.assign(item, row);
       } else {
-        const { data, error } = await db.from('events').insert({ date, ...row }).select('id, time, title, note, source');
+        const { data, error } = await db.from('events').insert({ date, ...row }).select(EVENT_COLUMNS);
         if (error) return false;
         day.events.push(data[0]);
       }
@@ -332,6 +350,132 @@ export function createToday(db) {
       return true;
     }));
   }
+
+  // ---------- 구글 캘린더 ----------
+
+  function googleSheet(e) {
+    const facts = [timeText(e.time), e.location].filter(Boolean).join(' · ');
+    showSheet(e.title, [h('p', { class: 'note' }, facts), h('p', { class: 'note' }, '구글 캘린더에서 가져온 일정이에요. 고치려면 구글 캘린더에서 고쳐 주세요.')], null, null);
+  }
+
+  function renderCalendar() {
+    const connected = !!feedUrl;
+    const isPast = date && date < todayStr();
+    $('cal-refresh').hidden = !connected || isPast;
+    $('cal-refresh').setAttribute('aria-busy', String(cal.busy));
+    $('cal-disconnect').hidden = !connected;
+    $('cal-connect').hidden = connected && cal.problem !== 'key' && cal.problem !== 'bad';
+    $('cal-connect').textContent = connected ? '다시 연결' : '연결하기';
+    $('cal-state').textContent = !connected ? '연결 안 됨' : cal.problem === 'key' || cal.problem === 'bad' ? '다시 연결이 필요해요' : '연결됨';
+    const line = $('cal-status');
+    line.classList.toggle('warn', !!cal.problem);
+    if (!connected || isPast) line.textContent = '';
+    else if (cal.problem === 'key') line.textContent = '구글 캘린더 열쇠가 맞지 않아요. 아래에서 다시 연결해 주세요.';
+    else if (cal.problem === 'bad') line.textContent = '구글 캘린더 주소에 닿지 않아요. 아래에서 다시 연결해 주세요.';
+    else if (cal.problem === 'network') line.textContent = '구글 일정을 가져오지 못했어요. 저장해 둔 일정을 보여 드려요.';
+    else if (cal.busy && !cal.lastAt) line.textContent = '구글 일정을 가져오는 중이에요.';
+    else line.textContent = cal.lastAt ? `${clock.format(new Date(cal.lastAt))}에 가져옴` : '';
+  }
+
+  // 보고 있는 날이 오늘이나 앞날이면 구글 일정을 가져와 맞춘다. 지난 날은 회고 기록이라 건드리지 않는다.
+  async function syncGoogle() {
+    if (!feedUrl || !date || date < todayStr() || cal.busy) return;
+    const forDate = date;
+    const forUser = userId;
+    const url = feedUrl;
+    cal.busy = true;
+    renderCalendar();
+    try {
+      const remote = await fetchGoogleDay(url, forDate);
+      if (forDate !== date || forUser !== userId || url !== feedUrl) return;
+      const local = day.events.filter((e) => e.source === 'google');
+      const plan = planSync(local, remote);
+      for (const { id, patch } of plan.updates) {
+        const { error } = await db.from('events').update(patch).eq('id', id);
+        if (error) throw error;
+        Object.assign(day.events.find((e) => e.id === id) ?? {}, patch);
+      }
+      if (plan.deletes.length) {
+        const { error } = await db.from('events').delete().in('id', plan.deletes);
+        if (error) throw error;
+        day.events = day.events.filter((e) => !plan.deletes.includes(e.id));
+      }
+      if (plan.inserts.length) {
+        const rows = plan.inserts.map((r) => ({ date: forDate, title: r.title, time: r.time, location: r.location, source: 'google', google_event_id: r.id }));
+        const { data, error } = await db.from('events').upsert(rows, { onConflict: 'user_id,google_event_id,date', ignoreDuplicates: true }).select(EVENT_COLUMNS);
+        if (error) throw error;
+        day.events.push(...data);
+      }
+      cal = { busy: false, lastAt: Date.now(), problem: null };
+    } catch (e) {
+      cal = { ...cal, busy: false, problem: e instanceof CalendarError ? e.kind : 'network' };
+    } finally {
+      cal.busy = false;
+      if (forDate === date && forUser === userId) {
+        renderCalendar();
+        renderMorning();
+        // 메모를 쓰는 중이면 저녁 목록을 다시 그리지 않는다(쓰던 글이 사라지지 않게)
+        if (!$('event-notes').contains(document.activeElement)) renderEvening();
+        renderScene();
+      }
+    }
+  }
+
+  async function loadLink() {
+    const { data, error } = await db.from('calendar_links').select('feed_url').maybeSingle();
+    if (error) throw error;
+    feedUrl = data?.feed_url ?? null;
+  }
+
+  function connectSheet() {
+    const urlInput = h('input', { id: 'cal-url', type: 'url', inputMode: 'url', autocomplete: 'off', spellcheck: false, placeholder: 'https://script.google.com/macros/s/…/exec' });
+    const keyInput = h('input', { id: 'cal-key', type: 'text', autocomplete: 'off', spellcheck: false, autocapitalize: 'off' });
+    const fields = [
+      h('ol', { class: 'steps' },
+        h('li', {}, 'Apps Script에서 배포한 뒤 나온 웹 앱 URL'),
+        h('li', {}, '프로젝트 설정 › 스크립트 속성에 있는 KEY 값')),
+      h('label', { for: 'cal-url' }, '웹 앱 URL'), urlInput,
+      h('label', { for: 'cal-key' }, '열쇠'), keyInput,
+      h('p', { class: 'note' }, '열쇠는 비밀번호와 같아요. 이 칸 말고 다른 곳에는 붙여 넣지 마세요.'),
+    ];
+    showSheet('구글 캘린더 연결', fields, async () => {
+      const url = buildFeedUrl(urlInput.value, keyInput.value);
+      if (!url) return '웹 앱 URL이나 열쇠의 모양이 맞지 않아요. 다시 복사해 주세요.';
+      try {
+        await fetchGoogleDay(url, todayStr());
+      } catch (e) {
+        if (e instanceof CalendarError && e.kind === 'key') return '열쇠가 맞지 않아요. setup을 다시 실행했다면 새 열쇠를 넣어 주세요.';
+        if (e instanceof CalendarError && e.kind === 'bad') return '웹 앱 URL에 닿지 않아요. 배포가 끝났는지, 액세스 권한이 "모든 사용자"인지 확인해 주세요.';
+        return '구글에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+      }
+      const { error } = await db.from('calendar_links').upsert({ feed_url: url }, { onConflict: 'user_id' });
+      if (error) return false;
+      feedUrl = url;
+      cal = { busy: false, lastAt: 0, problem: null };
+      setTimeout(syncGoogle, 0);
+      return true;
+    }, null, { saveLabel: '연결' });
+  }
+
+  function disconnectSheet() {
+    showSheet('구글 캘린더 연결 해제', [
+      h('p', { class: 'note' }, '플래너에서 연결 주소를 지워요. 이미 가져온 일정과 메모, 일기는 그대로 남아요.'),
+      h('p', { class: 'note' }, '구글 쪽까지 완전히 끊으려면 Apps Script에서 배포를 보관 처리해 주세요.'),
+    ], null, async () => {
+      const { error } = await db.from('calendar_links').delete().eq('user_id', userId);
+      if (error) return false;
+      feedUrl = null;
+      cal = { busy: false, lastAt: 0, problem: null };
+      return true;
+    }, { deleteLabel: '해제' });
+  }
+
+  $('cal-refresh').addEventListener('click', () => syncGoogle());
+  $('cal-connect').addEventListener('click', connectSheet);
+  $('cal-disconnect').addEventListener('click', disconnectSheet);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - cal.lastAt > SYNC_GAP) syncGoogle();
+  });
 
   // ---------- 버튼 ----------
 
@@ -358,11 +502,16 @@ export function createToday(db) {
       mode = seoulHour() >= 17 ? 'evening' : 'morning';
       day = { focus: [], events: [] };
       date = todayStr();
+      feedUrl = null;
+      cal = { busy: false, lastAt: 0, problem: null };
       renderScene();
-      goTo(date, null);
+      // 구글 연결 정보를 먼저 읽는다. 실패해도 플래너는 그대로 쓴다.
+      loadLink().catch(() => {}).finally(() => { if (userId === id) goTo(todayStr(), null); });
     },
     close() {
       userId = null;
+      feedUrl = null;
+      cal = { busy: false, lastAt: 0, problem: null };
       loadToken++;
       date = null;
       keywords = [];

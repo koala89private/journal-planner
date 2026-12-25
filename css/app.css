@@ -108,6 +108,24 @@ ul { list-style: none; margin: 0; padding: 0; }
 .conflict-text { white-space: pre-wrap; font-family: var(--book); font-size: 17px; padding: 10px 12px; background: #fff; border-radius: 8px; max-height: 240px; overflow: auto; }
 .conflict-actions { display: flex; flex-direction: column; gap: 8px; }
 
+.block-head { display: flex; align-items: center; justify-content: space-between; }
+.icon-button { width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: var(--soft); display: grid; place-items: center; }
+.icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-button[aria-busy=true] svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.cal-status { margin-top: -6px; }
+.cal-status:empty { display: none; }
+.cal-status.warn { color: #9B2C1F; }
+.event-main { display: flex; flex-direction: column; min-width: 0; }
+.event-main .sub { overflow-wrap: anywhere; }
+.event-item { grid-template-columns: 64px 1fr auto; padding: 4px 0; }
+.gmark { font-size: 12px; color: var(--soft); padding: 0 2px; margin-left: 8px; align-self: start; margin-top: 4px; }
+.event-line { grid-template-columns: 64px 1fr auto; }
+.settings { display: flex; flex-direction: column; align-items: center; gap: 0; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--soft); font-size: 15px; }
+.settings-row { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0; }
+.settings-row .text-button { min-height: 44px; padding: 0 8px; }
+.sheet .note { margin: 0 0 8px; color: var(--soft); font-size: 15px; }
+.sheet .steps { margin: 0 0 8px; padding-left: 20px; color: var(--soft); font-size: 15px; }
 .text-button { align-self: center; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--soft); text-decoration: underline; }
 
 /* 아래에서 올라오는 시트 */
@@ -148,6 +166,7 @@ html[data-vt=push-right]::view-transition-new(daybody) { animation: .28s cubic-b
 
 @media (prefers-reduced-motion: reduce) {
   .sheet, .sheet::backdrop, .tabs { transition: none; }
+  .icon-button[aria-busy=true] svg { animation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 

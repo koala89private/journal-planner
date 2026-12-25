@@ -24,8 +24,8 @@ const server = http.createServer((req, res) => {
 
 // ---------- 가짜 Supabase ----------
 const USER = 'u1';
-const db = { keywords: [], focus_items: [], events: [], journals: [], weekly_resets: [] };
-const UNIQUE = { journals: ['user_id', 'date'], keywords: ['user_id', 'year', 'name'], focus_items: ['user_id', 'date', 'sort_order'] };
+const db = { keywords: [], focus_items: [], events: [], journals: [], weekly_resets: [], calendar_links: [] };
+const UNIQUE = { journals: ['user_id', 'date'], keywords: ['user_id', 'year', 'name'], focus_items: ['user_id', 'date', 'sort_order'], events: ['user_id', 'google_event_id', 'date'], calendar_links: ['user_id'] };
 const state = { down: false, requests: [] };
 let seq = 0;
 const stamp = () => new Date(Date.UTC(2027, 0, 1) + ++seq * 1000).toISOString().replace('Z', '+00:00');
@@ -42,12 +42,14 @@ function filtersOf(url) {
   for (const [k, v] of url.searchParams) {
     if (['select', 'order', 'on_conflict', 'columns', 'limit'].includes(k)) continue;
     const m = /^eq\.(.*)$/s.exec(v);
-    if (!m) throw new Error(`지원하지 않는 필터 ${k}=${v}`);
-    out.push([k, m[1]]);
+    const list = /^in\.\((.*)\)$/s.exec(v);
+    if (m) out.push([k, m[1]]);
+    else if (list) out.push([k, list[1].split(',').map((x) => x.replace(/^"|"$/g, ''))]);
+    else throw new Error(`지원하지 않는 필터 ${k}=${v}`);
   }
   return out;
 }
-const match = (row, filters) => filters.every(([k, v]) => String(row[k]) === v);
+const match = (row, filters) => filters.every(([k, v]) => (Array.isArray(v) ? v.includes(String(row[k])) : String(row[k]) === v));
 
 function sortRows(rows, order) {
   if (!order) return rows;
@@ -67,7 +69,8 @@ function sortRows(rows, order) {
 
 function violates(table, row, except) {
   const cols = UNIQUE[table];
-  return cols && db[table].some((r) => r !== except && cols.every((c) => String(r[c]) === String(row[c])));
+  // PostgreSQL처럼 비어 있는(null) 값끼리는 겹치는 것으로 보지 않는다
+  return cols && db[table].find((r) => r !== except && cols.every((c) => row[c] !== null && row[c] !== undefined && String(r[c]) === String(row[c])));
 }
 
 async function api(route) {
@@ -102,10 +105,13 @@ async function api(route) {
     body = Array.isArray(body) ? body : [body];
     const made = [];
     for (const input of body) {
-      const row = normalize(table, { id: newId(), user_id: USER, created_at: stamp(), ...input });
+      const defaults = table === 'events' ? { source: 'manual', note: null, location: null, google_event_id: null } : {};
+      const row = normalize(table, { id: newId(), user_id: USER, created_at: stamp(), ...defaults, ...input });
       row.updated_at = row.created_at;
-      if (violates(table, row)) {
+      const twin = violates(table, row);
+      if (twin) {
         if (prefer.includes('resolution=ignore-duplicates')) continue;
+        if (prefer.includes('resolution=merge-duplicates')) { Object.assign(twin, input, { updated_at: stamp() }); made.push(twin); continue; }
         return out(409, { code: '23505', message: 'duplicate key value violates unique constraint' });
       }
       db[table].push(row); made.push(row);
@@ -127,6 +133,21 @@ async function api(route) {
     return wantRows ? out(200, rows) : out(204, undefined);
   }
   return out(405, {});
+}
+
+// ---------- 가짜 Apps Script (구글 캘린더) ----------
+const WEB_APP = 'https://script.google.com/macros/s/AKfycbxTEST_web-app1/exec';
+const gcal = { key: 'a1b2c3d4'.repeat(8), down: false, gone: false, days: {}, asked: [] };
+async function appsScript(route) {
+  const url = new URL(route.request().url());
+  const send = (body, status = 200, type = 'application/json') => route.fulfill({ status, headers: { 'access-control-allow-origin': '*' }, contentType: type, body });
+  if (gcal.down) return route.abort('internetdisconnected');
+  if (gcal.gone) return send('<html>찾을 수 없음</html>', 200, 'text/html');
+  if (`${url.origin}${url.pathname}` !== WEB_APP) return send('<html>404</html>', 404, 'text/html');
+  gcal.asked.push(url.searchParams.get('date'));
+  if (url.searchParams.get('key') !== gcal.key) return send(JSON.stringify({ error: 'key' }));
+  const date = url.searchParams.get('date');
+  return send(JSON.stringify({ date, events: gcal.days[date] ?? [] }));
 }
 
 // ---------- 시험 ----------
@@ -159,6 +180,7 @@ async function main() {
   await ctx.unroute('**/js/config.js');
   await ctx.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL='https://test.supabase.co';export const SUPABASE_PUBLISHABLE_KEY='sb_publishable_test';" }));
   await ctx.route('https://test.supabase.co/**', api);
+  await ctx.route('https://script.google.com/**', appsScript);
 
   step('로그인');
   await page.goto(URL_);
@@ -331,6 +353,142 @@ async function main() {
   step('하루 마치기');
   await page.click('#finish-day');
   await until(async () => (await text('#diary-status')) === '모두 저장했어요', '하루 마치기 안내');
+
+  step('구글 캘린더: 연결하기 전에는 아무것도 묻지 않음');
+  assert.deepEqual(gcal.asked, []);
+  assert.equal(await text('#cal-state'), '연결 안 됨');
+
+  step('구글 캘린더: 연결');
+  gcal.days['2027-01-05'] = [
+    { id: 'g-meet@1', title: '구글 회의', time: '11:00', location: '3층 회의실' },
+    { id: 'g-allday@1', title: '구글 종일', time: null, location: null },
+    { id: 'g-gone@1', title: '곧 지울 일정', time: '16:00', location: null },
+    { id: 'g-noted@1', title: '메모 남길 일정', time: '17:00', location: null },
+  ];
+  await page.click('#mode-morning');
+  await page.locator('#morning').waitFor();
+  await page.click('#cal-connect');
+  await page.locator('#sheet.up').waitFor();
+  await page.fill('#cal-url', 'https://example.com/exec');
+  await page.fill('#cal-key', gcal.key);
+  await page.click('#sheet-save');
+  await until(async () => (await text('#sheet-error')).includes('모양이 맞지 않아요'), '주소 모양 확인');
+  await page.fill('#cal-url', WEB_APP);
+  await page.fill('#cal-key', 'f'.repeat(64));
+  await page.click('#sheet-save');
+  await until(async () => (await text('#sheet-error')).includes('열쇠가 맞지 않아요'), '틀린 열쇠');
+  assert.equal(db.calendar_links.length, 0, '확인 전에는 저장하지 않음');
+  await page.fill('#cal-key', gcal.key);
+  await shot('09-cal-connect');
+  await page.click('#sheet-save');
+  await page.locator('#sheet').waitFor({ state: 'hidden' });
+  assert.equal(db.calendar_links[0].feed_url, `${WEB_APP}?key=${gcal.key}`);
+  await until(async () => db.events.filter((e) => e.source === 'google').length === 4, '구글 일정 저장');
+  const gMeet = db.events.find((e) => e.google_event_id === 'g-meet@1');
+  assert.deepEqual([gMeet.date, gMeet.title, gMeet.time, gMeet.location], ['2027-01-05', '구글 회의', '11:00:00', '3층 회의실']);
+  await until(async () => (await page.locator('#event-list .gmark').count()) === 4, '구글 표시');
+  assert.ok((await text('#event-list')).includes('3층 회의실'), '장소가 보임');
+  assert.equal(await text('#cal-state'), '연결됨');
+  assert.ok((await text('#cal-status')).endsWith('가져옴'));
+  assert.ok(!(await page.content()).includes(gcal.key), '열쇠가 화면에 보이지 않음');
+  await shot('10-cal-morning');
+
+  step('구글 일정은 플래너에서 고칠 수 없음');
+  await page.locator('#event-list button', { hasText: '구글 회의' }).click();
+  await page.locator('#sheet.up').waitFor();
+  assert.equal(await page.locator('#sheet-save').isVisible(), false);
+  assert.equal(await page.locator('#sheet-delete').isVisible(), false);
+  assert.ok((await text('#sheet-fields')).includes('구글 캘린더에서 고쳐'));
+  await page.click('#sheet-close');
+  await page.locator('#sheet').waitFor({ state: 'hidden' });
+
+  step('메모를 남긴 구글 일정');
+  await toEvening();
+  const notedInput = page.locator('#event-notes li', { hasText: '메모 남길 일정' }).locator('input');
+  await notedInput.fill('이건 남겨 둬');
+  await notedInput.press('Tab');
+  await until(async () => db.events.find((e) => e.google_event_id === 'g-noted@1').note === '이건 남겨 둬', '구글 일정 메모');
+
+  step('플래너로 돌아오면 구글 변경을 따라감 (1분 지나서)');
+  gcal.days['2027-01-05'] = [
+    { id: 'g-meet@1', title: '구글 회의 (시간 바뀜)', time: '13:30', location: '2층' },
+    { id: 'g-allday@1', title: '구글 종일', time: null, location: null },
+    { id: 'g-new@1', title: '새로 생긴 일정', time: '18:00', location: '카페' },
+  ];
+  const askedBefore = gcal.asked.length;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(300);
+  assert.equal(gcal.asked.length, askedBefore, '1분 안에는 다시 묻지 않음');
+  await page.clock.setFixedTime(new Date('2027-01-05T00:32:00Z'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await until(async () => db.events.some((e) => e.google_event_id === 'g-new@1'), '새 일정 가져옴');
+  const moved = db.events.find((e) => e.google_event_id === 'g-meet@1');
+  assert.deepEqual([moved.title, moved.time, moved.location], ['구글 회의 (시간 바뀜)', '13:30:00', '2층']);
+  assert.equal(db.events.some((e) => e.google_event_id === 'g-gone@1'), false, '구글에서 지운 일정은 지움');
+  assert.equal(db.events.some((e) => e.google_event_id === 'g-noted@1'), true, '메모 남긴 일정은 남김');
+  assert.equal(db.events.find((e) => e.title === '아침 회의').source, 'manual', '직접 적은 일정은 그대로');
+  await until(async () => (await text('#event-notes')).includes('새로 생긴 일정'), '저녁 화면에도 반영');
+
+  step('지난 날에는 구글에 묻지 않음');
+  const askedPast = gcal.asked.length;
+  await page.click('#prev-day');
+  await until(async () => (await text('#day-label')) === '1월 4일 월요일', '어제로');
+  await page.waitForTimeout(300);
+  assert.equal(gcal.asked.length, askedPast);
+  assert.equal(gcal.asked.includes('2027-01-04'), false);
+  await page.click('#to-today');
+  await until(async () => (await text('#day-label')) === '1월 5일 화요일', '오늘로');
+
+  step('구글이 잠깐 안 될 때: 저장된 일정은 그대로 보임');
+  await page.click('#mode-morning');
+  await page.locator('#morning').waitFor();
+  gcal.down = true;
+  await page.click('#cal-refresh');
+  await until(async () => (await text('#cal-status')).includes('가져오지 못했어요'), '실패 안내');
+  assert.ok((await text('#event-list')).includes('새로 생긴 일정'));
+  gcal.down = false;
+
+  step('열쇠를 바꾸면 다시 연결 안내');
+  const oldKey = gcal.key;
+  gcal.key = 'z9y8x7w6'.repeat(8);
+  await page.click('#cal-refresh');
+  await until(async () => (await text('#cal-state')) === '다시 연결이 필요해요', '다시 연결 안내');
+  assert.equal(await text('#cal-connect'), '다시 연결');
+  await page.click('#cal-connect');
+  await page.locator('#sheet.up').waitFor();
+  await page.fill('#cal-url', WEB_APP);
+  await page.fill('#cal-key', gcal.key);
+  await page.click('#sheet-save');
+  await page.locator('#sheet').waitFor({ state: 'hidden' });
+  assert.equal(db.calendar_links.length, 1);
+  assert.equal(db.calendar_links[0].feed_url, `${WEB_APP}?key=${gcal.key}`);
+  assert.notEqual(oldKey, gcal.key);
+  await until(async () => (await text('#cal-state')) === '연결됨', '다시 연결됨');
+
+  step('배포가 지워졌을 때');
+  gcal.gone = true;
+  await page.click('#cal-refresh');
+  await until(async () => (await text('#cal-status')).includes('주소에 닿지 않아요'), '배포 사라짐 안내');
+  gcal.gone = false;
+
+  step('새로고침해도 연결 유지');
+  await page.reload();
+  await page.locator('#shell').waitFor();
+  await until(async () => (await text('#cal-state')) === '연결됨', '새로고침 뒤 연결');
+
+  step('연결 해제: 가져온 일정과 메모는 남음');
+  await page.click('#cal-disconnect');
+  await page.locator('#sheet.up').waitFor();
+  await page.click('#sheet-delete');
+  await page.locator('#sheet').waitFor({ state: 'hidden' });
+  assert.equal(db.calendar_links.length, 0);
+  assert.equal(await text('#cal-state'), '연결 안 됨');
+  assert.ok(db.events.some((e) => e.google_event_id === 'g-noted@1'));
+  const askedAfter = gcal.asked.length;
+  await page.clock.setFixedTime(new Date('2027-01-05T00:40:00Z'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(300);
+  assert.equal(gcal.asked.length, askedAfter, '해제 뒤에는 묻지 않음');
 
   step('아래 탭');
   await page.click('.tabs button[data-tab=reset]');
