@@ -388,7 +388,7 @@ async function main() {
   assert.deepEqual([gMeet.date, gMeet.title, gMeet.time, gMeet.location], ['2027-01-05', '구글 회의', '11:00:00', '3층 회의실']);
   await until(async () => (await page.locator('#event-list .gmark').count()) === 4, '구글 표시');
   assert.ok((await text('#event-list')).includes('3층 회의실'), '장소가 보임');
-  assert.equal(await text('#cal-state'), '연결됨');
+  assert.match(await text('#cal-state'), /^연결됨 · \d\d:\d\d에 가져옴$/);
   assert.ok((await text('#cal-status')).endsWith('가져옴'));
   assert.ok(!(await page.content()).includes(gcal.key), '열쇠가 화면에 보이지 않음');
   await shot('10-cal-morning');
@@ -463,7 +463,7 @@ async function main() {
   assert.equal(db.calendar_links.length, 1);
   assert.equal(db.calendar_links[0].feed_url, `${WEB_APP}?key=${gcal.key}`);
   assert.notEqual(oldKey, gcal.key);
-  await until(async () => (await text('#cal-state')) === '연결됨', '다시 연결됨');
+  await until(async () => (await text('#cal-state')).startsWith('연결됨 · '), '다시 연결됨');
 
   step('배포가 지워졌을 때');
   gcal.gone = true;
@@ -474,7 +474,7 @@ async function main() {
   step('새로고침해도 연결 유지');
   await page.reload();
   await page.locator('#shell').waitFor();
-  await until(async () => (await text('#cal-state')) === '연결됨', '새로고침 뒤 연결');
+  await until(async () => (await text('#cal-state')).startsWith('연결됨 · '), '새로고침 뒤 연결');
 
   step('연결 해제: 가져온 일정과 메모는 남음');
   await page.click('#cal-disconnect');

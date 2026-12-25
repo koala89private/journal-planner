@@ -25,10 +25,21 @@ function fakeEvent({ id, title, start, end, allDay = false, location = '', descr
   };
 }
 
-function load(source, calendarEvents) {
+function fakeCalendar(name, events, { selected = true, hidden = false, owned = true } = {}, calls) {
+  return {
+    getName: () => name, isSelected: () => selected, isHidden: () => hidden, isOwnedByMe: () => owned,
+    getEvents: (start, end) => {
+      calls.getEvents.push([name, start.toISOString(), end.toISOString()]);
+      return events.filter((e) => e.getStartTime() < end && e.getEndTime() > start);
+    },
+  };
+}
+
+function load(source, calendars) {
   const props = {};
   const logs = [];
   const calls = { getEvents: [] };
+  const calendarList = calendars.map(([name, events, opts]) => fakeCalendar(name, events, opts, calls));
   const sandbox = {
     console: { log: (...a) => logs.push(a.join(' ')) },
     Utilities: {
@@ -39,13 +50,8 @@ function load(source, calendarEvents) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
     CalendarApp: {
       GuestStatus: { NO: 'NO', YES: 'YES' },
-      getDefaultCalendar: () => ({
-        getName: () => '내 캘린더',
-        getEvents: (start, end) => {
-          calls.getEvents.push([start.toISOString(), end.toISOString()]);
-          return calendarEvents.filter((e) => e.getStartTime() < end && e.getEndTime() > start);
-        },
-      }),
+      getDefaultCalendar: () => calendarList[0],
+      getAllCalendars: () => calendarList,
     },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (text) => ({ text, setMimeType(m) { this.mime = m; return this; } }) },
   };
@@ -63,10 +69,22 @@ const EVENTS = [
   fakeEvent({ id: 'e', title: '', start: '2027-01-05T15:00:00', end: '2027-01-05T15:30:00', location: '가'.repeat(400) }),
   fakeEvent({ id: 'f', title: '다음 날', start: '2027-01-06T09:00:00', end: '2027-01-06T10:00:00' }),
 ];
+const SHARED = [
+  fakeEvent({ id: 'a', title: '팀 회의', start: '2027-01-05T10:30:00', end: '2027-01-05T11:30:00', location: '3층 회의실' }), // 내 캘린더와 겹침
+  fakeEvent({ id: 's', title: '가족 저녁', start: '2027-01-05T18:00:00', end: '2027-01-05T20:00:00', location: '집' }),
+  fakeEvent({ id: 'busy', title: '', start: '2027-01-05T13:00:00', end: '2027-01-05T14:00:00' }),
+  Object.assign(fakeEvent({ id: 'odd', title: '상태 못 읽음', start: '2027-01-05T09:00:00', end: '2027-01-05T09:30:00' }), { getMyStatus: () => { throw new Error('no'); } }),
+];
+const CALENDARS = [
+  ['내 캘린더', EVENTS],
+  ['가족', SHARED, { owned: false }],
+  ['꺼 둔 캘린더', [fakeEvent({ id: 'off', title: '꺼 둔 일정', start: '2027-01-05T08:00:00', end: '2027-01-05T09:00:00' })], { selected: false, owned: false }],
+  ['숨긴 캘린더', [fakeEvent({ id: 'hid', title: '숨긴 일정', start: '2027-01-05T08:00:00', end: '2027-01-05T09:00:00' })], { hidden: true, owned: false }],
+];
 
 function run(label, source) {
   console.log(`- ${label}`);
-  const t = load(source, EVENTS);
+  const t = load(source, CALENDARS);
 
   // 열쇠를 만들기 전에는 아무것도 주지 않는다
   assert.deepEqual(t.get({ key: '', date: '2027-01-05' }), { error: 'key' });
@@ -84,10 +102,13 @@ function run(label, source) {
   assert.equal(t.calls.getEvents.length, 0, '열쇠나 날짜가 틀리면 캘린더를 읽지 않는다');
 
   const res = t.get({ key, date: '2027-01-05' });
-  assert.deepEqual(t.calls.getEvents, [['2027-01-04T15:00:00.000Z', '2027-01-05T15:00:00.000Z']], '서울 기준 하루');
+  const day = ['2027-01-04T15:00:00.000Z', '2027-01-05T15:00:00.000Z'];
+  assert.deepEqual(t.calls.getEvents, [['내 캘린더', ...day], ['가족', ...day]], '서울 기준 하루, 체크해 둔 캘린더만');
   assert.equal(res.date, '2027-01-05');
   const byTitle = Object.fromEntries(res.events.map((e) => [e.title, e]));
-  assert.deepEqual(Object.keys(byTitle).sort(), ['(제목 없음)', '야간 작업', '팀 회의', '휴가'].sort());
+  assert.deepEqual(Object.keys(byTitle).sort(), ['(제목 없음)', '야간 작업', '팀 회의', '휴가', '가족 저녁', '바쁨', '상태 못 읽음'].sort());
+  assert.equal(res.events.filter((e) => e.title === '팀 회의').length, 1, '겹친 일정은 한 번만');
+  assert.equal(byTitle['가족 저녁'].location, '집');
   assert.deepEqual(byTitle['팀 회의'], { id: `a@${seoul('2027-01-05T10:30:00').getTime()}`, title: '팀 회의', time: '10:30', location: '3층 회의실' });
   assert.equal(byTitle['휴가'].time, null, '종일 일정은 시간이 없다');
   assert.equal(byTitle['야간 작업'].time, null, '전날 시작한 일정은 시간 없이');

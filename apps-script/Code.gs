@@ -1,5 +1,5 @@
 /* 개인 저널 플래너: 구글 캘린더 읽기 전용 다리 (Apps Script) */
-/* 하는 일: 플래너가 열쇠와 날짜를 보내면, 기본 캘린더의 그날 일정에서 제목, 시간, 장소, 일정 ID만 돌려준다. */
+/* 하는 일: 플래너가 열쇠와 날짜를 보내면, 구글 캘린더 왼쪽 목록에서 체크해 둔 캘린더들의 그날 일정에서 제목, 시간, 장소, 일정 ID만 돌려준다. */
 /* 설명, 참석자는 밖으로 내보내지 않는다. 캘린더를 바꾸는 기능은 없다. */
 /* 휴대폰 복사로 줄바꿈이 사라져도 동작하도록 한 줄 주석(//)을 쓰지 않고 문장마다 세미콜론을 붙인다. */
 
@@ -27,19 +27,29 @@ function doGet(e) {
   }
   var start = Utilities.parseDate(date + ' 00:00:00', TZ, 'yyyy-MM-dd HH:mm:ss');
   var end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
-  var events = CalendarApp.getDefaultCalendar().getEvents(start, end);
+  var calendars = CalendarApp.getAllCalendars();
   var out = [];
-  for (var i = 0; i < events.length; i++) {
-    var item = toItem(events[i], date);
-    if (item) {
-      out.push(item);
+  var seen = {};
+  for (var c = 0; c < calendars.length; c++) {
+    var cal = calendars[c];
+    if (!cal.isSelected() || cal.isHidden()) {
+      continue;
+    }
+    var owned = cal.isOwnedByMe();
+    var events = cal.getEvents(start, end);
+    for (var i = 0; i < events.length; i++) {
+      var item = toItem(events[i], date, owned);
+      if (item && !seen[item.id]) {
+        seen[item.id] = true;
+        out.push(item);
+      }
     }
   }
   return reply({ date: date, events: out });
 }
 
-function toItem(ev, date) {
-  if (ev.getMyStatus && ev.getMyStatus() === CalendarApp.GuestStatus.NO) {
+function toItem(ev, date, owned) {
+  if (myStatus(ev) === CalendarApp.GuestStatus.NO) {
     return null;
   }
   var begin = ev.getStartTime();
@@ -47,10 +57,19 @@ function toItem(ev, date) {
   var startsToday = Utilities.formatDate(begin, TZ, 'yyyy-MM-dd') === date;
   return {
     id: String(ev.getId()) + '@' + begin.getTime(),
-    title: cut(ev.getTitle()) || '(제목 없음)',
+    title: cut(ev.getTitle()) || (owned ? '(제목 없음)' : '바쁨'),
     time: allDay || !startsToday ? null : Utilities.formatDate(begin, TZ, 'HH:mm'),
     location: cut(ev.getLocation()) || null
   };
+}
+
+/* 공유받은 캘린더에서는 내 응답 상태를 읽을 수 없을 때가 있다. */
+function myStatus(ev) {
+  try {
+    return ev.getMyStatus();
+  } catch (e) {
+    return null;
+  }
 }
 
 function cut(text) {

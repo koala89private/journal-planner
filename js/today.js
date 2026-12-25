@@ -366,7 +366,11 @@ export function createToday(db) {
     $('cal-disconnect').hidden = !connected;
     $('cal-connect').hidden = connected && cal.problem !== 'key' && cal.problem !== 'bad';
     $('cal-connect').textContent = connected ? '다시 연결' : '연결하기';
-    $('cal-state').textContent = !connected ? '연결 안 됨' : cal.problem === 'key' || cal.problem === 'bad' ? '다시 연결이 필요해요' : '연결됨';
+    // 아래 줄은 아침, 저녁 어디서나 보이므로 마지막으로 가져온 때와 실패도 여기에 짧게 적는다
+    $('cal-state').textContent = !connected ? '연결 안 됨'
+      : cal.problem === 'key' || cal.problem === 'bad' ? '다시 연결이 필요해요'
+      : cal.problem === 'network' ? '연결됨 · 가져오지 못함'
+      : cal.lastAt ? `연결됨 · ${clock.format(new Date(cal.lastAt))}에 가져옴` : '연결됨';
     const line = $('cal-status');
     line.classList.toggle('warn', !!cal.problem);
     if (!connected || isPast) line.textContent = '';

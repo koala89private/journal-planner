@@ -14,8 +14,10 @@
 - 설정 안내: `docs/google_calendar_setup.md`
 - 시험 통과: `node tests/app_test.cjs`, `node tests/calendar_test.mjs`, `node tests/apps_script_test.cjs`, `tests/run_rls_test.sh`
 남은 것
-- 사용자: Apps Script 붙여 넣기와 setup 실행(권한이 "캘린더 보기" 하나인지 확인) → 배포 → 플래너에 연결 (안내서 순서, 한 단계씩)
 - (끝남) SQL 실행(ok = true), main 반영(2026-12-25, 사용자 허락)
+- (끝남) 사용자가 Apps Script 만들기, setup, 배포, 플래너 연결까지 함. "연결됨"은 됐지만 일정이 안 들어옴 → 일정이 공유받은 캘린더에 있었다.
+- 사용자 결정: 체크해 둔 캘린더 전부 가져오기. 코드 고침(작업 가지). 사용자가 Code.gs를 다시 붙여 넣고 "새 버전"으로 배포해야 한다. 권한은 그대로(calendar.readonly).
+- 마지막으로 가져온 때를 화면 아래 연결 줄에도 보여 줌(저녁 화면에서도 보이게).
 - 휴대폰 확인
 
 ## 2단계에서 끝난 것 (2026-12-19 main 반영, 휴대폰 확인 완료)
